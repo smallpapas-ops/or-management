@@ -1259,8 +1259,21 @@ function kpiCard(label,value,sub,color='var(--text)',diff=null){
 // ════════════════════════════════════════════════
 function renderOverview(d){
   const k=d.kpi;
+  // 月平均：只計算有資料的月份（非0）
+  const validMonths=d.monthly.filter(v=>v>0);
+  const monthAvg=validMonths.length>0?Math.round(validMonths.reduce((a,b)=>a+b,0)/validMonths.length):0;
+  // 去年同期月平均
+  const prevYear=d.year-1;
+  const prevD=DB[prevYear];
+  let monthAvgDiff=null;
+  if(prevD&&prevD.monthly){
+    const prevValid=prevD.monthly.filter(v=>v>0);
+    const prevAvg=prevValid.length>0?Math.round(prevValid.reduce((a,b)=>a+b,0)/prevValid.length):0;
+    if(prevAvg>0) monthAvgDiff=parseFloat(((monthAvg-prevAvg)/prevAvg*100).toFixed(1));
+  }
   document.getElementById('kpi-overview').innerHTML=[
     kpiCard('年度手術總量',k.total.toLocaleString(),'件',COLORS.blue),
+    kpiCard('月平均業務量',monthAvg.toLocaleString(),'件/月',COLORS.blue,monthAvgDiff),
     kpiCard('工作日平均件數',k.avg_daily,'件/工作日',COLORS.teal),
     kpiCard('平均手術時間',k.avg_time+' 分','',COLORS.amber),
     kpiCard('逾時率',k.ot_rate+'%',k.ot_count+'件逾時',COLORS.red),
